@@ -57,7 +57,6 @@ int __cdecl main() {
         handler->engage();
 
         timeManager = new System::TimeManagement(handler);
-        //handler->distributeUpdate({Update::KEEPALIVE,{false}});
         timeManager->startClock();
 
         while (true) {
