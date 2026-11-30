@@ -2,19 +2,20 @@
 #define MCSERVER_LOCATION_H
 #include <cstdint>
 
+#include <functional>
 
 namespace MC {
     struct ChunkColumnLocation {
-        ChunkColumnLocation(int x, int y);
-        int x;
-        int y;
+        ChunkColumnLocation(int32_t x, int32_t y);
+        int32_t x;
+        int32_t y;
 
         bool operator==(const ChunkColumnLocation &loc) const;
     };
 
     struct ChunkLocation : public ChunkColumnLocation {
-        ChunkLocation(int x, int y, uint8_t z);
-        uint8_t z;
+        ChunkLocation(int32_t x, int32_t y, int8_t z);
+        int8_t z;
 
         bool operator==(const ChunkLocation &loc) const;
     };
@@ -24,7 +25,7 @@ namespace MC {
         BlockLocation(int x, int y, int z);
 
         uint8_t x, y, z;
-        ChunkLocation chunk = ChunkLocation(0,0,0);
+        ChunkLocation chunk; // = ChunkLocation(0,0,0);
 
         bool operator==(const BlockLocation &loc) const;
     };
@@ -54,6 +55,12 @@ namespace MC {
     ChunkLocation getChunkLocFromBlock(BlockLocation* block);
     ChunkLocation getChunkLocFromCoords(int x, int y, int z);
 }
+
+template<> struct std::hash<MC::ChunkColumnLocation> {
+    std::size_t operator()(const MC::ChunkColumnLocation& loc) const noexcept {
+        return std::hash<int32_t>()(loc.x) ^ std::hash<int32_t>()(loc.y);
+    }
+};
 
 
 #endif //MCSERVER_LOCATION_H

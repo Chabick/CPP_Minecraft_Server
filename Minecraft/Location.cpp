@@ -2,14 +2,14 @@
 
 #include <math.h>
 
-MC::ChunkColumnLocation::ChunkColumnLocation(int x, int y)
+MC::ChunkColumnLocation::ChunkColumnLocation(int32_t x, int32_t y)
     : x(x), y(y) {}
 
 bool MC::ChunkColumnLocation::operator==(const ChunkColumnLocation &loc) const {
     return loc.x == x && loc.y == y;
 }
 
-MC::ChunkLocation::ChunkLocation(int x, int y, uint8_t z)
+MC::ChunkLocation::ChunkLocation(int32_t x, int32_t y, int8_t z)
     : ChunkColumnLocation(x, y), z(z) {}
 
 bool MC::ChunkLocation::operator==(const ChunkLocation &loc) const {
@@ -32,7 +32,7 @@ MC::ChunkLocation MC::getChunkLocFromBlock(BlockLocation *block) {
 MC::ChunkLocation MC::getChunkLocFromCoords(int x, int y, int z) {
     int cx = x / 16;
     int cy = y / 16;
-    uint8_t cz = z / 16;
+    int8_t cz = z / 16;
 
     return {cx, cy, cz};
 }
@@ -40,21 +40,46 @@ MC::ChunkLocation MC::getChunkLocFromCoords(int x, int y, int z) {
 MC::BlockLocation::BlockLocation(uint8_t x, uint8_t y, uint8_t z, ChunkLocation loc)
     : x(x), y(y), z(z), chunk(loc) {}
 
-MC::BlockLocation::BlockLocation(int x, int y, int z) {
+int floorDiv(int a, int b) {
+    int q = a / b;
+    int r = a % b;
+
+    if (r < 0) {
+        --q;
+    }
+
+    return q;
+}
+
+int positiveMod(int a, int b) {
+    return ((a % b) + b) % b;
+}
+
+MC::BlockLocation::BlockLocation(int x, int y, int z)
+    : x(positiveMod(x, 16)),
+      y(positiveMod(y, 16)),
+      z(positiveMod(z, 16)),
+      chunk(
+          floorDiv(x, 16),
+          floorDiv(y, 16),
+          floorDiv(z, 16)
+      )
+{}
+/* {
     int cx = x / 16;
     int cy = y / 16;
     int cz = z / 16;
 
     int ix = x - cx * 16;
     int iy = y - cy * 16;
-    int iz = z - cx * 16;
+    int iz = z - cz * 16;
 
     this->x = ix;
     this->y = iy;
     this->z = iz;
 
     this->chunk = MC::ChunkLocation(cx, cy, cz);
-}
+}*/
 
 bool MC::BlockLocation::operator==(const BlockLocation &loc) const {
     return x == loc.x && y == loc.y && z == loc.z && chunk == loc.chunk;
