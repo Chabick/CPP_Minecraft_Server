@@ -22,7 +22,7 @@ namespace System {
 
             ~PlayerT();
 
-            PlayerT& operator&(const PlayerT&) noexcept;
+            PlayerT& operator&(const PlayerT&) = delete;
             PlayerT& operator&(PlayerT&& other) = delete;
 
             MC::Player* operator->() const { return player.get(); }
@@ -50,6 +50,10 @@ namespace System {
         static PlayerT getPlayer(Id id);
         static std::unordered_map<Id, std::shared_ptr<MC::Player>> const * __getPlayers__();
     };
+
 } // System
+
+//easier use of playertype
+using PlayerT = System::PlayerManagement::PlayerT;
 
 #endif //MCSERVER_PLAYERMANAGEMENT_H
