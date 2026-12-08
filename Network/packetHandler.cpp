@@ -361,7 +361,7 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
             playerInfoUpdate.varInt(onlinePlayers->size());
             for (const auto& playerId : *onlinePlayers) { //updates also for the player itself
                 //Add this player to the PacketData sent to the client in UpdatePlayerInfo
-                System::PlayerManagement::PlayerT player = System::PlayerManagement::getPlayer(playerId);
+                PlayerT player = System::PlayerManagement::getPlayer(playerId);
                 for (int i = 0; i < 16; i++) {
                     playerInfoUpdate.byte(player->getUUId()[i]);
                 }
