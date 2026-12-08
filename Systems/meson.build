@@ -1,1 +1,1 @@
-src += files('PlayerManagement.cpp', 'IDManagement.cpp', 'TimeManagement.cpp')
+src += files('PlayerManagement.cpp', 'IDManagement.cpp', 'TimeManagement.cpp', 'StorageManagement.cpp', 'ChunkManagement.cpp')
