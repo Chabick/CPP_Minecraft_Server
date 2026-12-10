@@ -31,7 +31,7 @@ namespace System {
             ChunkT(const ChunkT&) = delete;
             ChunkT& operator=(const ChunkT&) = delete;
 
-            ChunkT(ChunkT&& other) = delete;
+            ChunkT(ChunkT&& other) noexcept = default;
 
             ~ChunkT();
 
@@ -48,8 +48,8 @@ namespace System {
 
 
     private:
-        static std::unordered_map<MC::ChunkColumnLocation, ColumnData> chunks; //all loaded chunks
-        static std::vector<MC::ChunkColumnLocation> chunkLocations; //only for faster checks (if loaded)
+        static std::unordered_map<MC::ChunkColumnLocation, ColumnData>* chunks; //all loaded chunks
+        static std::vector<MC::ChunkColumnLocation> chunkLocations; //only for faster if loaded checks
         static int usage;
 
     private:

@@ -7,6 +7,8 @@
 
 #include "winsock2.h"
 
+#include "Systems/ChunkManagement.h"
+
 class Packet {
 public:
     struct Counter {
@@ -61,6 +63,8 @@ public:
     void send(SOCKET socket);
     void sendRaw(SOCKET socket);
 
+    Packet() = default;
+    explicit Packet(ChunkT& chunk);
     ~Packet() = default;
 };
 

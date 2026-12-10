@@ -399,7 +399,18 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
         pSetCenterChunk.send(client->socket);
         lgdb("Sent Packet-SetCenterChunks");
 
-        std::vector<std::pair<int, int>> coords{};
+
+        for (int x = 0/*spawn_point*/-MC::SWorldConfig::view_distance; x <= MC::SWorldConfig::view_distance; x++) {
+            for (int y = 0/*spawn_point*/-MC::SWorldConfig::view_distance; y <= MC::SWorldConfig::view_distance; y++) {
+                ChunkT chunk = System::ChunkManagement::getChunkColumn(x, y);
+                Packet pChunkData{chunk};
+                pChunkData.build();
+                pChunkData.send(client->socket);
+            }
+        }
+
+
+        /*std::vector<std::pair<int, int>> coords{};
         coords.reserve(9);
         coords.emplace_back(0, 0);
         coords.emplace_back(0, 1);
@@ -478,7 +489,7 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
             pChunkData.build(); //inserts all Counters with shifting
             pChunkData.send(client->socket);
             lgdb("Sent Packet-ChunkData");
-        }
+        }*/
 
         Packet pKeepAlive{};
         pKeepAlive.id(SNDPID::keep_alive);

@@ -10,6 +10,71 @@
 #include <iomanip>
 #include "Util/Logger.h"
 
+#include "Minecraft/Chunk.h"
+
+Packet::Packet(ChunkT& chunk) { //IF CREATED WITH THIS -> still needs building
+    MC::ChunkColumn* column = chunk.operator->();
+    std::vector<MC::BlockType> blockTypes;
+    id(44); //chunk_data_with_light
+    add((int) chunk->getLocation().x);
+    add((int) chunk->getLocation().y);
+    varInt(0); //no heightmap (for now)
+
+    Packet::Counter* c = add(Packet::Counter::VarInt); //size of data field
+
+    //for now send all ChunkSections
+    //TODO: only send needed ChunkSections
+    for (int i = -4; i < 20; i++) {
+        std::vector<MC::BlockType> types = chunk->getBlockTypes(i);
+        uint16_t blockCount = chunk->getBlockCount(i);
+
+        add(static_cast<short>(blockCount)); c->up(2);
+
+        if (blockCount == 0) { //all just air
+            byte(0); c->up();
+            varInt(0); c->up();
+        } else if (types.size() < 256) {
+            //indirect block inferment
+            byte(8); c->up();
+
+            varInt(types.size()); c->up(sizeVarInt(types.size()));
+            for (MC::BlockType t : types) {
+                varInt(static_cast<int32_t>(t)); c->up(sizeVarInt(static_cast<int32_t>(t)));
+            }
+
+            const uint8_t* blocks = chunk->_exposeBlocks(i);
+
+            for (int j = 0; j < 4096/8; j++) {
+                uint64_t block = 0x0;
+                for (int x = 0; x < 8; x++) {
+                    block <<= 8;
+                    block |= blocks[j*8+x];
+                }
+                add(block); c->up(8);
+            }
+        } else {
+            //direct block access
+            //TODO: implement
+        }
+
+        //only one biome
+        byte(0); c->up();
+        varInt(0); c->up();
+    }
+
+    varInt(0); // no block entities
+
+    //no light
+    varInt(0);
+    varInt(0);
+    varInt(1);
+    add(static_cast<uint64_t>(0x03ffffff));
+    varInt(1);
+    add(static_cast<uint64_t>(0x03ffffff));
+    varInt(0);
+    varInt(0);
+}
+
 void Packet::add(bool a) {
     buff.insert(buff.end(), a);
 }
@@ -29,6 +94,7 @@ void Packet::add(double a) {
         double d;
         char v[sizeof(double)];
     };
+    d = a;
     for (int i = 7; i >= 0; i--) {
         buff.insert(buff.end(), v[i]);
     }

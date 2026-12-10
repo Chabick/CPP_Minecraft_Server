@@ -5,14 +5,14 @@
 namespace MC {
     Chunk::Chunk(int8_t height) {
         this->height = height;
+        blockTypes = std::vector<BlockType>({BlockType::air});
     }
 
     Chunk::~Chunk() = default;
 
     ChunkColumn::ChunkColumn(ChunkColumnLocation location)
         : location(location) {
-        this->chunks = new std::unordered_map<uint8_t, Chunk*>();
-        blockTypes = std::vector<BlockType>({BlockType::air});
+        this->chunks = new std::unordered_map<int8_t, Chunk*>();
     }
 
     ChunkColumn::~ChunkColumn() {
@@ -45,16 +45,42 @@ namespace MC {
 
         Chunk* chunk = chunks->at(h);
         uint8_t palletIndex = chunk->blocks[x+y*16+z*256];
-        return blockTypes[palletIndex];
+        return chunk->blockTypes[palletIndex];
     }
 
     void ChunkColumn::loadChunk(int8_t h) {
         Chunk* chunk = new Chunk(h);
-        System::ChunkManagement::loadChunk({location.x, location.y, h}, chunk->blocks, &blockTypes);
+        System::ChunkManagement::loadChunk({location.x, location.y, h}, chunk->blocks, &chunk->blockTypes);
+
+        for (uint8_t i : chunk->blocks) {
+            if (i != 0) chunk->blockCount++;
+        }
+
         chunks->insert({h, chunk});
     }
 
-    std::vector<BlockType> ChunkColumn::getBlockTypes() { //TODO: possible for faster methods
-        return {blockTypes};
+    const uint8_t* const ChunkColumn::_exposeBlocks(int8_t height) {
+        if (!chunks->contains(height)) {
+            this->loadChunk(height);
+        }
+
+        return chunks->at(height)->blocks;
+    }
+
+    std::vector<BlockType> ChunkColumn::getBlockTypes(int8_t height) { //TODO: possible for faster methods
+        if (!chunks->contains(height)) {
+            this->loadChunk(height);
+        }
+
+        return {chunks->at(height)->blockTypes};
+    }
+
+    const ChunkColumnLocation& ChunkColumn::getLocation() const {
+        return location;
+    }
+
+    uint16_t ChunkColumn::getBlockCount(int8_t height) const {
+        if (!chunks->contains(height)) return 0;
+        return chunks->at(height)->blockCount;
     }
 }

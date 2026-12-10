@@ -18,7 +18,7 @@ namespace System {
             PlayerT(const PlayerT&) = delete;
             PlayerT& operator=(const PlayerT&) = delete;
 
-            PlayerT(PlayerT&& other) noexcept;
+            PlayerT(PlayerT&& other) noexcept = default;
 
             ~PlayerT();
 

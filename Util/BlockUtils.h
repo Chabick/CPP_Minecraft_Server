@@ -10,7 +10,7 @@ namespace MC {
 namespace Util {
     class BlockUtils {
     public:
-        static uint8_t getOrAddBlockType(std::vector<MC::BlockType>* blockTypes, BlockType type);
+        static uint8_t getOrAddBlockType(std::vector<MC::BlockType>* blockTypes, MC::BlockType type);
     };
 } // MC
 

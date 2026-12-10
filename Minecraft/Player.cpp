@@ -28,5 +28,5 @@ MC::Player::Player(uint8_t uuid[], Client* parent) {
     this->game_mode = MC::SWorldConfig::standard_game_mode;
     this->prev_game_mode = MC::GameMode::UNKNOWN;
 
-    this->location = new EntityLocation(0, 0, 0, 0, 0, 0, 0, 0);
+    this->location = new EntityLocation(0, 65, 0, 0, 0, 0, 0, 0);
 }
