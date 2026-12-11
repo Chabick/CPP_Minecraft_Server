@@ -20,9 +20,7 @@ int64_t readLongRaw(SOCKET socket) {
 
     for (int i = 0; i < 8; i++) {
         buffer[i] = (unsigned char)readByte(socket);
-        printf("%x ", buffer[i]);
     }
-    printf("\n");
 
     return
         ((uint64_t)buffer[0] << 56) |

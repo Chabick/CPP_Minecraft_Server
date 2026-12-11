@@ -44,6 +44,9 @@ namespace MC {
         BlockType getBlockAt(BlockLocation loc);
         BlockType getBlockAt(int x, int y, int z);
         BlockType getBlockAtLocal(uint8_t x, uint8_t y, uint8_t z, uint8_t h); //h is the height of the chunk the block is contained in
+        void setBlockAt(BlockLocation loc, BlockType type);
+        void setBlockAt(int x, int y, int z, BlockType type);
+        void setBlockAtLocal(uint8_t x, uint8_t y, uint8_t z, uint8_t h, BlockType type);
         const uint8_t* const _exposeBlocks(int8_t height);
         std::vector<BlockType> getBlockTypes(int8_t height);
         const ChunkColumnLocation& getLocation() const;

@@ -28,6 +28,7 @@ namespace RCVPID {//recv packet id
     inline constexpr char keep_alive = 0x1b;
     inline constexpr char player_move_position = 0x1d;
     inline constexpr char player_move_position_and_rotation = 0x1e;
+    inline constexpr char player_action = 0x28;
 }
 
 PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int length) {
@@ -59,6 +60,29 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
                 client->player->location->yaw = readFloatRaw(client->socket);
                 client->player->location->pitch = readFloatRaw(client->socket);
                 consume(client->socket, 1); //consume the byte flag
+                break;
+            }
+            case RCVPID::player_action: {
+                int32_t actionStatus = readVarIntRaw(client->socket);
+                MC::BlockLocation location = MC::BlockLocation::fromUInt64T(readLongRaw(client->socket));
+
+                lgdb(("Location: " + std::to_string(location.x) + " " +
+                    std::to_string(location.y) + " " +
+                    std::to_string(location.z) + " in Chunk: " +
+                    std::to_string(location.chunk.x) + " " +
+                    std::to_string(location.chunk.y) + " height " +
+                    std::to_string(location.chunk.z)).c_str());
+
+                uint8_t face = readByte(client->socket);
+                int32_t Sequence = readVarIntRaw(client->socket); //id of action; needed for acknowledgement reply
+
+                if (actionStatus == 0) {//started digging
+                    //for instamine or creative -> no finished digging
+                    if (client->player->game_mode == MC::GameMode::CREATIVE) {
+                        System::ChunkManagement::getChunkColumn(location.chunk.x, location.chunk.y)
+                            ->setBlockAtLocal(location.x, location.y, location.z, location.chunk.z, MC::BlockType::air);
+                    }
+                }
                 break;
             }
             default: {

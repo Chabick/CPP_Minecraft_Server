@@ -28,6 +28,9 @@ namespace MC {
         ChunkLocation chunk; // = ChunkLocation(0,0,0);
 
         bool operator==(const BlockLocation &loc) const;
+
+        BlockLocation static fromUInt64T(uint64_t number);
+        uint64_t toUInt64T() const;
     };
 
     //TODO: implement

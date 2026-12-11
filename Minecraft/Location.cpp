@@ -85,6 +85,21 @@ bool MC::BlockLocation::operator==(const BlockLocation &loc) const {
     return x == loc.x && y == loc.y && z == loc.z && chunk == loc.chunk;
 }
 
+MC::BlockLocation MC::BlockLocation::fromUInt64T(uint64_t number) {
+    auto x = static_cast<int32_t>((number >> 38) & 0x3FFFFFF);
+    auto y = static_cast<int32_t>((number >> 12) & 0x3FFFFFF);
+    auto z = static_cast<int32_t>(number & 0xFFF);
+
+    return {x, y, z};
+}
+
+uint64_t MC::BlockLocation::toUInt64T() const {
+    return
+        ((x & 0x3FFFFFF) << 38) |
+        ((z & 0x3FFFFFF) << 12) |
+        (y & 0xFFF);
+}
+
 MC::EntityLocation::EntityLocation(double x, double y, double z) {
     this->x = x;
     this->y = y;

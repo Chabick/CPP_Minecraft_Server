@@ -1,6 +1,7 @@
 #include "Chunk.h"
 
 #include "Systems/ChunkManagement.h"
+#include "Util/BlockUtils.h"
 
 namespace MC {
     Chunk::Chunk(int8_t height) {
@@ -46,6 +47,24 @@ namespace MC {
         Chunk* chunk = chunks->at(h);
         uint8_t palletIndex = chunk->blocks[x+y*16+z*256];
         return chunk->blockTypes[palletIndex];
+    }
+
+    void ChunkColumn::setBlockAt(BlockLocation loc, BlockType type) {
+        setBlockAtLocal(loc.x, loc.y, loc.z, loc.chunk.z, type);
+    }
+
+    void ChunkColumn::setBlockAt(int x, int y, int z, BlockType type) {
+        setBlockAt({x, y, z}, type);
+    }
+
+    void ChunkColumn::setBlockAtLocal(uint8_t x, uint8_t y, uint8_t z, uint8_t h, BlockType type) {
+        if (!chunks->contains(h)) {
+            loadChunk(h);
+        }
+
+        Chunk* chunk = chunks->at(h);
+        uint8_t palletIndex = Util::BlockUtils::getOrAddBlockType(&chunk->blockTypes, type);
+        chunk->blocks[x+y*16+z*256] = palletIndex;
     }
 
     void ChunkColumn::loadChunk(int8_t h) {

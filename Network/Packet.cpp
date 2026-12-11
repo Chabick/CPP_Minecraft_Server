@@ -47,8 +47,7 @@ Packet::Packet(ChunkT& chunk) { //IF CREATED WITH THIS -> still needs building
             for (int j = 0; j < 4096/8; j++) {
                 uint64_t block = 0x0;
                 for (int x = 0; x < 8; x++) {
-                    block <<= 8;
-                    block |= blocks[j*8+x];
+                    block |= static_cast<uint64_t>(blocks[j*8+x]) << (x*8);
                 }
                 add(block); c->up(8);
             }

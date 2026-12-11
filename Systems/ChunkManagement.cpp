@@ -52,7 +52,7 @@ namespace System {
     void ChunkManagement::loadChunk(MC::ChunkLocation location, uint8_t* blockArray, std::vector<MC::BlockType>* blockTypes) {
         int8_t h = location.z;
 
-        lgdb(("Generating Chunk" + std::to_string(location.x) + "," + std::to_string(location.y) + "," + std::to_string(h)).c_str());
+        //lgdb(("Generating Chunk" + std::to_string(location.x) + "," + std::to_string(location.y) + "," + std::to_string(h)).c_str());
 
         //basic chunk generation method
         //just generate a superflat world
@@ -95,6 +95,18 @@ namespace System {
                 }
             }break;
 
+            case 4: {
+                uint8_t grass = Util::BlockUtils::getOrAddBlockType(blockTypes, MC::BlockType::grass_block);
+                for (int i = 0; i < 16*16; i++) {
+                    blockArray[i] = grass;
+                }
+                uint8_t air = Util::BlockUtils::getOrAddBlockType(blockTypes, MC::BlockType::air);
+                for (int i = 16*16; i < 16*16*16; i++) {
+                    blockArray[i] = air;
+                }
+            }break;
+
+            break; //if not grey -> I FORGOT TO PUT A BREAK SOMEWHERE AGAIN!!!
             default: {
                 uint8_t air = Util::BlockUtils::getOrAddBlockType(blockTypes, MC::BlockType::air);
                 for (int i = 0; i < 16*16*16; i++) {
