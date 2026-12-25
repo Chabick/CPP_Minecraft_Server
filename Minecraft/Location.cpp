@@ -85,12 +85,11 @@ bool MC::BlockLocation::operator==(const BlockLocation &loc) const {
     return x == loc.x && y == loc.y && z == loc.z && chunk == loc.chunk;
 }
 
-MC::BlockLocation MC::BlockLocation::fromUInt64T(uint64_t number) {
-    auto x = static_cast<int32_t>((number >> 38) & 0x3FFFFFF);
-    auto y = static_cast<int32_t>((number >> 12) & 0x3FFFFFF);
-    auto z = static_cast<int32_t>(number & 0xFFF);
-
-    return {x, y, z};
+MC::BlockLocation MC::BlockLocation::fromInt64T(int64_t number) {
+    auto x = (static_cast<int64_t>(number >> 38));
+    auto z = (static_cast<int64_t>(number << 52 >> 52)); //minecraft switches z and y
+    auto y = (static_cast<int64_t>(number << 26 >> 38));
+    return {static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(z)};
 }
 
 uint64_t MC::BlockLocation::toUInt64T() const {
