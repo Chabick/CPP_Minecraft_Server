@@ -1,0 +1,12 @@
+Networkhandler -> Client is still in use error:
+Connect and reconnect as fast as possible -> Networkhandler Client is still in use
+
+Two Players cant be on the Server error
+1. Client A connected
+2. Client B connected -> A gekickted bc player_info_update
+3. Client A connected -> B timeout / B gekicked bc play_info_update
+-> One Client mostly gets timeout and one gets kicked
+
+Cant refresh during online player: FIXED
+1. Client A connected
+2. Client B refreshes
