@@ -53,6 +53,8 @@ public:
     void handleUpdates();
     void handleDistributions();
     void distributeUpdate(Update::TypedUpdate update);
+
+    void disconnectAll();
 };
 
 

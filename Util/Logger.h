@@ -25,8 +25,10 @@ void _linelogger();
 
 #ifdef LOGGER_LEVEL_INF
 #define info(x) _logger("I", x)
+#define infoc(x) _logger("C", x)
 #else
 #define info(x)
+#define infoc(x)
 #endif
 
 #ifdef LOGGER_LEVEL_WARN
@@ -60,6 +62,7 @@ void _linelogger();
 
 #else
 #define info(x)
+#define infoc(x)
 #define lgdb(x)
 #define l
 #define ll

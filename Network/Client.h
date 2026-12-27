@@ -24,6 +24,8 @@ struct Client {
     Client(SOCKET socket);
     ~Client();
 
+    void disconnect();
+
     std::atomic<bool> hasGlobalUpdates;
     std::mutex globalUpdateMutex;
     std::queue<std::shared_ptr<Update::TypedUpdate>> globalUpdates;

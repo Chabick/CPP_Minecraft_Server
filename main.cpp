@@ -73,6 +73,8 @@ int __cdecl main() {
         fprintf(stderr, "MAIN: %s\n", e.what());
     }
 
+    handler->disconnectAll();
+
     try {
         timeManager->stopClock();
     } catch (const std::exception &e) {

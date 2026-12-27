@@ -43,6 +43,11 @@ Client::~Client() {
     delete updateHandler;
 }
 
+void Client::disconnect() {
+    //TODO: safe all important data
+    _closeIntern(0);
+}
+
 void Client::operator=(const Client &client) {
     this->socket = client.socket;
     this->status = client.status;
@@ -151,7 +156,8 @@ void Client::_closeIntern(int i) {
     shutdown(socket, SD_BOTH);
     closesocket(socket);
     updateHandlerCondition.notify_all();
-    printf("[C] Connection Closed:%d \n", i);
+    //printf("[C] Connection Closed:%d \n", i);
+    infoc("Connection Closed");
     if (this->player != nullptr) {
         System::PlayerManagement::unregisterPlayer(playerId);
     }

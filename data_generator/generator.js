@@ -86,3 +86,26 @@ fs.readFile('generated/reports/blocks.json', 'utf8', (err, data) => {
     });
 
 });
+
+fs.readFile('generated/reports/registries.json', 'utf8', (err, data) => {
+    if (err) throw err;
+    let registries = JSON.parse(data);
+    let entityIds = registries["minecraft:entity_type"]?.entries;
+
+    let content = "";
+    content += "#ifndef MCSERVER_ENTITIES_H\n";
+    content += "#define MCSERVER_ENTITIES_H\n\n";
+    content += "#include <cstdint>\n\n";
+    content += "namespace MC {\n";
+    content += "    enum class EntityType : uint32_t {\n";
+    for (let [key, data] of Object.entries(entityIds)) {
+        content += "        " + key.replace("minecraft:", "") + " = " + data?.protocol_id + ",\n";
+    }
+    content += "    };\n";
+    content += "};\n\n";
+    content += "#endif";
+
+    fs.writeFile('generated_files/EntityTypes.h', content, { flag: 'w+'}, err => {
+        if (err) throw err;
+    })
+})

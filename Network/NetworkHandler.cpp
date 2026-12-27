@@ -211,3 +211,9 @@ void NetworkHandler::distributeUpdate(Update::TypedUpdate update) {
         sendKeepAlive = true;
     }
 }
+
+void NetworkHandler::disconnectAll() {
+    for (std::shared_ptr<Client> c : clients) {
+        c->disconnect();
+    }
+}
