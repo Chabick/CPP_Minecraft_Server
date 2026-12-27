@@ -1,7 +1,8 @@
 #ifndef MCSERVER_CLIENT_H
 #define MCSERVER_CLIENT_H
 
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 #include <thread>
 #include <atomic>
 #include <mutex>
@@ -25,11 +26,11 @@ struct Client {
 
     std::atomic<bool> hasGlobalUpdates;
     std::mutex globalUpdateMutex;
-    std::queue<Update::TypedUpdate*> globalUpdates;
+    std::queue<std::shared_ptr<Update::TypedUpdate>> globalUpdates;
 
     std::atomic<bool> hasClientUpdates;
     std::mutex clientUpdatesMutex;
-    std::queue<Update::TypedUpdate*> clientUpdates;
+    std::queue<std::shared_ptr<Update::TypedUpdate>> clientUpdates;
 
     void operator=(const Client& client);
 
@@ -37,6 +38,7 @@ struct Client {
     Client::Status status;
     int pinged = 0;
     bool recv_last_keepalive = true;
+    int amount_keep_alive_not_recv = 0;
 
     std::thread* getHandlerCopy(Client client)
         {return client.handler;};
@@ -62,7 +64,7 @@ private:
 
     void handle();
     void handleUpdate();
-    void _closeIntern();
+    void _closeIntern(int i);
 };
 
 

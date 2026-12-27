@@ -94,9 +94,23 @@ MC::BlockLocation MC::BlockLocation::fromInt64T(int64_t number) {
 
 uint64_t MC::BlockLocation::toUInt64T() const {
     return
-        ((x & 0x3FFFFFF) << 38) |
-        ((z & 0x3FFFFFF) << 12) |
-        (y & 0xFFF);
+        ((static_cast<uint64_t>(x + chunk.x*16) & 0x3FFFFFF) << 38) |
+        ((static_cast<uint64_t>(y + chunk.y*16) & 0x3FFFFFF) << 12) | //My chunks have z for height but mc uses y for height
+        (static_cast<uint64_t>(z + chunk.z*16) & 0xFFF);
+}
+
+bool MC::BlockLocation::insideCube(int x, int y, int z, int dx, int dy, int dz) const {
+    int cx = chunk.x*16 + this->x;
+    int cy = chunk.z*16 + this->y; //Minecraft uses y for height, my chunks have z for height
+    int cz = chunk.y*16 + this->z;
+    
+    return ((x <= cx && cx <= dx) || (dx <= cx && cx <= x)) &&
+            ((y <= cy && cy <= dy) || (dy <= cy && cy <= y)) &&
+            ((z <= cz && cz <= dz) || (dz <= cz && cz <= z));
+}
+
+bool MC::BlockLocation::insideCubedRange(int x, int y, int z, int range) const {
+    return insideCube(x-range, y-range, z-range, x+range, y+range, z+range);
 }
 
 MC::EntityLocation::EntityLocation(double x, double y, double z) {

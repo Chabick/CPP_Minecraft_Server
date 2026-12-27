@@ -5,13 +5,16 @@
 #include "Util/tools.h"
 
 float readFloatRaw(SOCKET socket) {
-    uint32_t value = 0;
+    union {
+        float f;
+        char v[sizeof(float)];
+    };
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 3; i >= 0; i--) {
         char a = readByte(socket);
-        value <<= 8;
-        value |= a;
+        v[i] = a;
     }
 
-    return std::bit_cast<float>(value);
+    //return std::bit_cast<float>(value);
+    return f;
 }

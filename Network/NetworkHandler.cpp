@@ -7,6 +7,10 @@
 
 //TODO: add the linux socket init version
 
+#ifndef OS
+#define OS WINDOWS //default it
+#endif
+#if OS == WINDOWS
 NetworkHandler::NetworkHandler() {
     clients = std::vector<std::shared_ptr<Client>>();
     ListenSocket = INVALID_SOCKET;
@@ -68,6 +72,7 @@ NetworkHandler::NetworkHandler() {
 
     status = INIT;
 }
+#endif
 
 void NetworkHandler::engage() {
     networkThread = std::thread(&NetworkHandler::_engage, this);
@@ -90,12 +95,15 @@ void NetworkHandler::_engage() {
             printf("[E] Connection accept failed with error: %d\n", WSAGetLastError());
         }
 
-        while (hasClient) { //TODO: optimize thread safety
+        /*while (hasClient) { //MAYBE FINISHED: optimize thread safety
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
             lgdb("NetworkHandler -> Client is still in Use");
         }
         clientsQueue.push(std::make_shared<Client>(cl));
-        hasClient = true;
+        hasClient = true;*/
+
+        clientsQueue.Produce(std::make_shared<Client>(cl));
+
         free(addr);
         free(addrlen);
     }
@@ -103,12 +111,16 @@ void NetworkHandler::_engage() {
 
 void NetworkHandler::handleSafety() {
     try {
-        if (hasClient) {
+        std::shared_ptr<Client> cl;
+        if (clientsQueue.Consume(cl)) {
+            /*
             while (!clientsQueue.empty()) {
                 clients.push_back(clientsQueue.front());
                 clientsQueue.pop();
             }
             hasClient = false;
+            */
+            clients.push_back(cl);
         }
 
         if (!clients.empty()) {
@@ -132,6 +144,13 @@ NetworkHandler::~NetworkHandler() {}
 
 void NetworkHandler::handleDistributions() {}
 
+void sendUpdate(const std::shared_ptr<Client>& cl, std::shared_ptr<Update::TypedUpdate> update) {
+    cl->clientUpdatesMutex.lock();
+    cl->clientUpdates.push(update);
+    cl->clientUpdatesMutex.unlock();
+    cl->updateHandlerCondition.notify_one();
+}
+
 void NetworkHandler::handleUpdates() {
     for (std::shared_ptr<Client> client : clients) {
         if (client->hasGlobalUpdates) {
@@ -141,29 +160,43 @@ void NetworkHandler::handleUpdates() {
 
                 switch (update->type) {
                     case Update::ADDPLAYER: {
-                        auto data = update->addPlayer;
                         for (const std::shared_ptr<Client>& cl : clients) {
                             if (&(*client) != &(*cl)) {
-                                cl->clientUpdatesMutex.lock();
+                                /*cl->clientUpdatesMutex.lock();
                                 cl->clientUpdates.push(update);
                                 cl->clientUpdatesMutex.unlock();
                                 cl->hasClientUpdates = true;
                                 cl->updateHandlerCondition.notify_one();
+                                */
+                                sendUpdate(cl, update);
                             }
                         }
                         break;
                     }
-                    case Update::KEEPALIVE: {break;}
+                    case Update::BLOCKUPDATE: {
+                         for (const std::shared_ptr<Client>& cl : clients) {
+                             /*cl->globalUpdateMutex.lock();
+                             cl->globalUpdates.push(update);
+                             cl->globalUpdateMutex.unlock();
+                             cl->hasGlobalUpdates = true;
+                             cl->updateHandlerCondition.notify_one();
+                             */
+                             sendUpdate(cl, update);
+                         }
+                        break;
+                    }
+                    case Update::KEEPALIVE:// {break;}
                     default: {break;}
                 }
 
                 client->globalUpdates.pop();
             }
+            client->hasGlobalUpdates = false;
         }
 
         if (sendKeepAlive) {
             client->clientUpdatesMutex.lock();
-            client->clientUpdates.push(new Update::TypedUpdate{Update::KEEPALIVE, {false}});
+            client->clientUpdates.push(std::make_shared<Update::TypedUpdate>(Update::KEEPALIVE, false));
             client->clientUpdatesMutex.unlock();
             client->hasClientUpdates = true;
             client->updateHandlerCondition.notify_one();

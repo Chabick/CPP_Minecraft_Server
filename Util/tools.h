@@ -3,7 +3,8 @@
 #include <cstdint>
 
 #include "ReadBuffer.h"
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 
 #include "Util/WinPosixFix.h"
 

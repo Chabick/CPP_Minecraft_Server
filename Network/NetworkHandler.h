@@ -3,7 +3,7 @@
 
 //for server
 #include <algorithm>
-#include "NetWork/NetSocket.h"
+#include "Network/NetSocket.h"
 
 #include <thread>
 #include <vector>
@@ -12,6 +12,7 @@
 #include <mutex>
 
 #include "Client.h"
+#include "Util/SafeQueue.hpp"
 
 #define DEFAULT_BUFLEN 1024
 #define NETWORK_PORT "25565"
@@ -25,9 +26,11 @@ class NetworkHandler {
 
     std::thread networkThread;
     std::mutex clientMutex;
-    std::atomic<bool> hasClient;
+    //std::atomic<bool> hasClient;
     std::vector<std::shared_ptr<Client>> clients;
-    std::queue<std::shared_ptr<Client>> clientsQueue;
+    //std::queue<std::shared_ptr<Client>> clientsQueue;
+    SafeQueue<std::shared_ptr<Client>> clientsQueue;
+
 
     SOCKET ListenSocket;
     WSADATA wsadata;

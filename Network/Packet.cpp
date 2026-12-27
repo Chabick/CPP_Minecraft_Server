@@ -12,6 +12,8 @@
 
 #include "Minecraft/Chunk.h"
 
+#include "Data/DefaultSkyLightArray.h"
+
 Packet::Packet(ChunkT& chunk) { //IF CREATED WITH THIS -> still needs building
     MC::ChunkColumn* column = chunk.operator->();
     std::vector<MC::BlockType> blockTypes;
@@ -64,13 +66,16 @@ Packet::Packet(ChunkT& chunk) { //IF CREATED WITH THIS -> still needs building
     varInt(0); // no block entities
 
     //no light
-    varInt(0);
-    varInt(0);
     varInt(1);
-    add(static_cast<uint64_t>(0x03ffffff));
-    varInt(1);
-    add(static_cast<uint64_t>(0x03ffffff));
+    add(static_cast<uint64_t>(0b11111111111111111111111111));
     varInt(0);
+    varInt(0);
+    varInt(0);
+    varInt(26); //26 because the section count is 24 +2 for unkown reasons
+    for (int i = 0; i < 26; i++) {
+        varInt(2048);
+        add(DefaultSkyLightArray::value, 2048);
+    }
     varInt(0);
 }
 
@@ -121,6 +126,12 @@ void Packet::add(uint64_t a) {
 void Packet::add(short a) {
     buff.insert(buff.end(), static_cast<char>((a>>8)&0xFF));
     buff.insert(buff.end(), static_cast<char>((a&0xFF)));
+}
+
+void Packet::add(uint8_t arr[], ssize_t lenght) {
+    for (ssize_t i = 0; i < lenght; i++) {
+        buff.insert(buff.end(), arr[i]);
+    }
 }
 
 Packet::Counter* const Packet::add(Packet::Counter::Type a) {

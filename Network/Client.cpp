@@ -15,8 +15,8 @@ Client::Client(const Client &client) {
     this->socket = client.socket;
     this->status = client.status;
     //TODO: Maybe causes an error where the client handler thread disappears
-    this->handler = std::move(client.handler);
-    this->updateHandler = std::move(client.updateHandler);
+    this->handler = client.handler;
+    this->updateHandler = client.updateHandler;
 }
 
 Client::Client(SOCKET socket)
@@ -28,8 +28,16 @@ Client::Client(SOCKET socket)
 Client::~Client() {
     //TODO: check for disconnect, then fr
     //player already deleted
-    if (handler->joinable()) handler->join();
-    if (updateHandler->joinable()) updateHandler->join();
+    if (!isInternClosed()) {
+        _closeIntern(1);
+        lgdb("Connection closed by destructor");
+    }
+    if (handler->joinable()) {
+        handler->join();
+    }
+    if (updateHandler->joinable()) {
+        updateHandler->join();
+    }
 
     delete handler;
     delete updateHandler;
@@ -38,15 +46,19 @@ Client::~Client() {
 void Client::operator=(const Client &client) {
     this->socket = client.socket;
     this->status = client.status;
-    this->handler = std::move(client.handler);
-    this->updateHandler = std::move(client.updateHandler);
+    this->handler = client.handler;
+    this->updateHandler = client.updateHandler;
 }
 
 void Client::handleUpdate() {
     try {
         while (!this->internClosed) {
+            while (this->status != Client::Status::PLAY && !this->isInternClosed()) {
+                std::this_thread::sleep_for(std::chrono::microseconds(5));
+            };
+            if (this->isInternClosed()) return; //fix for a random stop of the main thread
             std::unique_lock<std::mutex> lock(updateHandlerMutex);
-            updateHandlerCondition.wait(lock, [this]() {return this->hasClientUpdates == true || this->isInternClosed();}); //needs the check bc atomic
+            updateHandlerCondition.wait(lock, [this]() {return !this->clientUpdates.empty()/*this->hasClientUpdates == true*/ || this->isInternClosed();}); //needs the check bc atomic
             if (this->isInternClosed()) return;
             while (this->hasPacket) {std::this_thread::sleep_for(std::chrono::microseconds(5));}
             SuspendThread(reinterpret_cast<HANDLE>(this->handler->native_handle())); //TODO: change to something that also works on linux
@@ -54,29 +66,42 @@ void Client::handleUpdate() {
             //handle update
             clientUpdatesMutex.lock();
             while (!this->clientUpdates.empty()) {
-                Update::TypedUpdate* update = this->clientUpdates.front();
+                std::shared_ptr<Update::TypedUpdate> update = this->clientUpdates.front();
                 this->clientUpdates.pop();
                 switch (update->type) {
                     case Update::Type::ADDPLAYER: {
-                        auto response = sendPacket(this, PacketHandler::PacketType::ADDPLAYER);
+                        auto response = sendPacket(this, PacketHandler::PacketType::ADDPLAYER, update);
                         if (response == PacketHandler::CLOSE) {
-                            this->internClosed = true;
-                            this->handler->join();
+                            /*this->internClosed = true;
+                            this->handler->join();*/ //_closeIntern does the same but better and more
+                            _closeIntern(2);
                             return;
                         }
                         break;
                     }
 
                     case Update::Type::KEEPALIVE: {
-                        auto response = sendPacket(this, PacketHandler::PacketType::KEEPALIVE);
+                        auto response = sendPacket(this, PacketHandler::PacketType::KEEPALIVE, nullptr);
                         if (response == PacketHandler::CLOSE) {
-                            this->internClosed = true;
-                            this->handler->join();
+                            _closeIntern(3);
+                            return;
                         }
                         break;
                     }
+
+                    case Update::BLOCKUPDATE: {
+                        MC::EntityLocation* loc = this->player->location;
+                        if (!update->blockUpdate.loc->insideCubedRange(loc->x, loc->y, loc->z, 16*(MC::SWorldConfig::view_distance+1))) break;
+                        auto response = sendPacket(this, PacketHandler::PacketType::BLOCKUPDATE, update);
+                        if (response == PacketHandler::CLOSE) {
+                            _closeIntern(4);
+                            return;
+                        }
+                        break;
+                    }
+
+                    case Update::NONTYPE: break;
                 }
-                delete update;
             }
             clientUpdatesMutex.unlock();
 
@@ -96,7 +121,7 @@ void Client::handle() {
             int packet_id = readVarIntRaw(this->socket);
             PacketHandler::HandlerResponse response = handlePacket(this, packet_id, length);
             if (response == PacketHandler::CLOSE) {
-                this->_closeIntern();
+                this->_closeIntern(5);
                 return;
             }
             this->hasPacket = false;
@@ -106,27 +131,27 @@ void Client::handle() {
             printf(e.what());
             printf("\n");
 
-            this->_closeIntern();
+            this->_closeIntern(6);
             break;
         } catch (std::exception &e) {
             printf("[E] A critical error occurred, that couldn't be handled!\n");
             printf(e.what());
             printf("\nResolving by shutting down client connection!\n");
 
-            this->_closeIntern();
+            this->_closeIntern(7);
             break;
         }
     }
     printf("[C] Connection broken\n");
 }
 
-void Client::_closeIntern() {
+void Client::_closeIntern(int i) {
     //TODO: do additional closing stuff
+    internClosed = true;
     shutdown(socket, SD_BOTH);
     closesocket(socket);
-    internClosed = true;
-    updateHandlerCondition.notify_one();
-    printf("[C] Connection Closed\n");
+    updateHandlerCondition.notify_all();
+    printf("[C] Connection Closed:%d \n", i);
     if (this->player != nullptr) {
         System::PlayerManagement::unregisterPlayer(playerId);
     }

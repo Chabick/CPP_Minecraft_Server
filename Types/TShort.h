@@ -2,7 +2,8 @@
 #define MCSERVER_TUSHORT_H
 
 #include "Util/ReadBuffer.h"
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 
 ReadBufferShort readShort(char* buffer, int size, int pointer);
 ReadBufferShort readShort(BufferReader reader);

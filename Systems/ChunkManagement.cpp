@@ -95,7 +95,7 @@ namespace System {
                 }
             }break;
 
-            case 4: {
+            /*case 4: {
                 uint8_t grass = Util::BlockUtils::getOrAddBlockType(blockTypes, MC::BlockType::grass_block);
                 for (int i = 0; i < 16*16; i++) {
                     blockArray[i] = grass;
@@ -104,7 +104,7 @@ namespace System {
                 for (int i = 16*16; i < 16*16*16; i++) {
                     blockArray[i] = air;
                 }
-            }break;
+            }break;*/
 
             break; //if not grey -> I FORGOT TO PUT A BREAK SOMEWHERE AGAIN!!!
             default: {

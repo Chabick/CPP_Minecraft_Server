@@ -21,6 +21,8 @@ namespace SNDPID {//send packet id
     inline constexpr char chunk_data_with_light = 0x2c;
     inline constexpr char game_event = 0x26;
     inline constexpr char keep_alive = 0x2b;
+    inline constexpr char acknowledge_block_change = 0x04;
+    inline constexpr char block_update = 0x08;
 }
 
 namespace RCVPID {//recv packet id
@@ -38,6 +40,7 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
             case RCVPID::keep_alive: {
                 consume(client->socket, length-1);
                 client->recv_last_keepalive = true;
+                client->amount_keep_alive_not_recv = 0;
                 break;
             }
             case RCVPID::client_tick_end: {
@@ -55,23 +58,17 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
             }
             case RCVPID::player_move_position_and_rotation: {
                 client->player->location->x = readDoubleRaw(client->socket);
-                client->player->location->x = readDoubleRaw(client->socket);
-                client->player->location->x = readDoubleRaw(client->socket);
+                client->player->location->y = readDoubleRaw(client->socket);
+                client->player->location->z = readDoubleRaw(client->socket);
                 client->player->location->yaw = readFloatRaw(client->socket);
                 client->player->location->pitch = readFloatRaw(client->socket);
                 consume(client->socket, 1); //consume the byte flag
+                //TODO: sync player pos with other clients
                 break;
             }
             case RCVPID::player_action: {
                 int32_t actionStatus = readVarIntRaw(client->socket);
-                MC::BlockLocation location = MC::BlockLocation::fromUInt64T(readLongRaw(client->socket));
-
-                lgdb(("Location: " + std::to_string(location.x) + " " +
-                    std::to_string(location.y) + " " +
-                    std::to_string(location.z) + " in Chunk: " +
-                    std::to_string(location.chunk.x) + " " +
-                    std::to_string(location.chunk.y) + " height " +
-                    std::to_string(location.chunk.z)).c_str());
+                MC::BlockLocation location = MC::BlockLocation::fromInt64T(readLongRaw(client->socket));
 
                 uint8_t face = readByte(client->socket);
                 int32_t Sequence = readVarIntRaw(client->socket); //id of action; needed for acknowledgement reply
@@ -81,6 +78,23 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
                     if (client->player->game_mode == MC::GameMode::CREATIVE) {
                         System::ChunkManagement::getChunkColumn(location.chunk.x, location.chunk.y)
                             ->setBlockAtLocal(location.x, location.y, location.z, location.chunk.z, MC::BlockType::air);
+
+                        Packet pAcknowledgement{};
+                        pAcknowledgement.id(SNDPID::acknowledge_block_change);
+                        pAcknowledgement.varInt(Sequence);
+                        pAcknowledgement.send(client->socket);
+
+                        if constexpr (true) {
+                            //add the Player Joining to the GlobalUpdate Que
+                            client->globalUpdateMutex.lock();
+                            Update::Data::_BlockUpdate data{new MC::BlockLocation(location), MC::BlockType::air};
+                            auto update = std::make_shared<Update::TypedUpdate>();
+                            update->type = Update::BLOCKUPDATE;
+                            update->blockUpdate = data;
+                            client->globalUpdates.push(update);
+                            client->globalUpdateMutex.unlock();
+                            client->hasGlobalUpdates = true;
+                        }
                     }
                 }
                 break;
@@ -342,13 +356,17 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
             packetId = readVarIntRaw(client->socket);
             if (packetId == 0x15) {
                 consume(client->socket, length-1);
-            }
-            length = readVarIntRaw(client->socket);
-            packetId = readVarIntRaw(client->socket);
-            if (packetId != 0x00) {
-                printf("[C] Teleport of Joining Player failed!\n");
+                length = readVarIntRaw(client->socket);
+                packetId = readVarIntRaw(client->socket);
+                if (packetId != 0x00) {
+                    printf(("[C] Teleport of Joining Player failed! packetId is " + std::to_string(packetId) + " \n").c_str());
+                    return PacketHandler::HandlerResponse::CLOSE;
+                }
+            } else if (packetId != 0x00) {
+                printf(("[C] Teleport of Joining Player failed! packetId is " + std::to_string(packetId) + " \n").c_str());
                 return PacketHandler::HandlerResponse::CLOSE;
             }
+
             //check the tp id
             if (readVarIntRaw(client->socket) != 42) {
                 printf("[C] Teleport of Joining Player wasn't accepted by client -> Canceling connection\n");
@@ -368,8 +386,11 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
             if constexpr (true) {
                 //add the Player Joining to the GlobalUpdate Que
                 client->globalUpdateMutex.lock();
-                Update::Data::_GlobalAddPlayer data{client->player->name.c_str()};
-                auto* update = new Update::TypedUpdate();
+                Update::Data::_GlobalAddPlayer data{client->player->name.c_str(), {0}};
+                for (int i = 0; i < 16; i++) {
+                    data.uuid[i] = uuid[i];
+                }
+                auto update = std::make_shared<Update::TypedUpdate>();
                 update->type = Update::ADDPLAYER;
                 update->addPlayer = data;
                 client->globalUpdates.push(update);
@@ -536,7 +557,6 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
 
                 consume(client->socket, length-1-locale.size()-sizeVarInt(locale.size())-1); //dont care for the rest
                 break;
-
         }
     } else if (client->status == Client::Status::LOGIN) { //currently unused because of different send orders
         switch (packetId) {}
@@ -545,31 +565,45 @@ PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int l
     return PacketHandler::NONE;
 }
 
-PacketHandler::HandlerResponse sendPacket(Client *client, PacketHandler::PacketType packetType) {
+PacketHandler::HandlerResponse sendPacket(Client *client, PacketHandler::PacketType packetType, std::shared_ptr<Update::TypedUpdate> update) {
     switch (packetType) {
         case PacketHandler::PacketType::ADDPLAYER: {
             Packet packet{};
             packet.id(0x44);
             packet.byte(0x01);
             packet.varInt(1);
-            for (int i = 0; i < 8; i++) {
-                packet.byte(client->player->getUUId()[i]);
+            for (int i = 0; i < 16; i++) {
+                packet.byte(update->addPlayer.uuid[i]);
             }
-            packet.string(client->player->name);
-            packet.varInt(0); //send no skin and cape data
+            packet.string(update->addPlayer.name);
+            packet.varInt(0); //send no skin and cape data; Properties data field
+            lgdb(("Send PlayerInfoUpdate with: " + std::string(update->addPlayer.name)).c_str());
             packet.send(client->socket);
             break;
         }
 
         case PacketHandler::PacketType::KEEPALIVE: {
             if (!client->recv_last_keepalive) {
-                return PacketHandler::CLOSE;
+                if (client->amount_keep_alive_not_recv > 15) {
+                    return PacketHandler::CLOSE;
+                } else {
+                    client->amount_keep_alive_not_recv++;
+                }
             }
             client->recv_last_keepalive = false;
 
             Packet packet{};
             packet.id(SNDPID::keep_alive);
             packet.add(static_cast<uint64_t>(42));
+            packet.send(client->socket);
+            break;
+        }
+
+        case PacketHandler::PacketType::BLOCKUPDATE: {
+            Packet packet{};
+            packet.id(SNDPID::block_update);
+            packet.add((uint64_t)update->blockUpdate.loc->toUInt64T());
+            packet.varInt(static_cast<int32_t>(update->blockUpdate.type));
             packet.send(client->socket);
             break;
         }

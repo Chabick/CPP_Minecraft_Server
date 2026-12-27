@@ -2,7 +2,8 @@
 #define MCSERVER_VARINT_H
 
 #include <cstdint>
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 
 #include "Util/ReadBuffer.h"
 #include "Util/WrittenBuffer.h"

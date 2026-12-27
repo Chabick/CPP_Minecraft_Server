@@ -1,7 +1,8 @@
 #ifndef MCSERVER_TPREFIXEDARRAY_H
 #define MCSERVER_TPREFIXEDARRAY_H
 
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 #include <vector>
 
 template <typename T>

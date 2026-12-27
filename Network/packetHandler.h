@@ -12,12 +12,12 @@ namespace PacketHandler {
     };
 
     enum class PacketType {
-        ADDPLAYER/*PlayerInfoUpdate*/, KEEPALIVE,
+        ADDPLAYER/*PlayerInfoUpdate*/, KEEPALIVE, BLOCKUPDATE,
     };
 }
 
 PacketHandler::HandlerResponse handlePacket(Client *client, char packetId, int length);
-PacketHandler::HandlerResponse sendPacket(Client *client, PacketHandler::PacketType type);
+PacketHandler::HandlerResponse sendPacket(Client *client, PacketHandler::PacketType type, std::shared_ptr<Update::TypedUpdate> update);
 
 
 #endif //MCSERVER_PACKETHANDLER_H

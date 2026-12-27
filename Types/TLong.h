@@ -2,7 +2,8 @@
 #define MCSERVER_TLONG_H
 
 #include <cstdint>
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 
 bool checkLittleEndian();
 

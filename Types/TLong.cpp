@@ -15,7 +15,18 @@ bool checkLittleEndian() {
 }
 
 int64_t readLongRaw(SOCKET socket) {
-    unsigned char buffer[8];
+    union {
+        int64_t i;
+        char v[8];
+    };
+
+    for (int i = 7; i >= 0; i--) {
+        v[i] = readByte(socket);
+    }
+
+    return i;
+
+    /*unsigned char buffer[8];
     for (int i=0; i<8; i++) {buffer[i]=0x00;}
 
     for (int i = 0; i < 8; i++) {
@@ -30,7 +41,7 @@ int64_t readLongRaw(SOCKET socket) {
         ((uint64_t)buffer[4] << 24) |
         ((uint64_t)buffer[5] << 16) |
         ((uint64_t)buffer[6] << 8) |
-        ((uint64_t)buffer[7]);
+        ((uint64_t)buffer[7]);*/
 
     /*
     //reverse from big to little endian to be able to shift the last the most

@@ -1,1 +1,1 @@
-src += files('Registries.cpp', 'Tags.cpp')
+src += files('Registries.cpp', 'Tags.cpp', 'DefaultSkyLightArray.cpp')

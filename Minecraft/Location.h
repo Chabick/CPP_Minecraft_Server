@@ -15,6 +15,8 @@ namespace MC {
 
     struct ChunkLocation : public ChunkColumnLocation {
         ChunkLocation(int32_t x, int32_t y, int8_t z);
+        ChunkLocation(ChunkLocation& loc) :
+            ChunkColumnLocation(loc.x, loc.y), z(loc.z) {};
         int8_t z;
 
         bool operator==(const ChunkLocation &loc) const;
@@ -23,14 +25,18 @@ namespace MC {
     struct BlockLocation {
         BlockLocation(uint8_t x, uint8_t y, uint8_t z, ChunkLocation loc);
         BlockLocation(int x, int y, int z);
+        BlockLocation(BlockLocation& loc) :
+            x(loc.x), y(loc.y), z(loc.z), chunk(loc.chunk) {};
 
         uint8_t x, y, z;
         ChunkLocation chunk; // = ChunkLocation(0,0,0);
 
         bool operator==(const BlockLocation &loc) const;
 
-        BlockLocation static fromUInt64T(uint64_t number);
+        BlockLocation static fromInt64T(int64_t number);
         uint64_t toUInt64T() const;
+        bool insideCube(int x, int y, int z, int dx, int dy, int dz) const;
+        bool insideCubedRange(int x, int y, int z, int range) const; //xyz are the middle
     };
 
     //TODO: implement

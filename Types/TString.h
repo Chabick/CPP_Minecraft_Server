@@ -2,7 +2,8 @@
 #define MCSERVER_TSTRING_H
 
 #include <string>
-#include <winsock2.h>
+//#include <winsock2.h>
+#include "Network/NetSocket.h"
 
 #include "Util/ReadBuffer.h"
 

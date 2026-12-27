@@ -60,7 +60,9 @@ int __cdecl main() {
         timeManager->startClock();
 
         while (true) {
-            while (System::PlayerManagement::isUsed()) {} //wait for players to be free for deletion
+            while (System::PlayerManagement::isUsed()) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            } //wait for players to be free for deletion
 
             handler->handleSafety();
 

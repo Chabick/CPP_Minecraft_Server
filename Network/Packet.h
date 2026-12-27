@@ -48,6 +48,7 @@ public:
     void add(float a);
     void add(double a);
     void add(std::string a);
+    void add(uint8_t arr[], ssize_t length);
     Packet::Counter* const add(Counter::Type a);
 
     void varInt(int32_t a);
