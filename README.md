@@ -20,17 +20,19 @@ credited and the project resulting from my code is not marketed, sold, or made m
 Current status:
 - [X] server status request with motd and player count (no image)
 - [X] player join
-- [ ] player leave
+- [X] player leave
+- [ ] show other players in world
 - [ ] player movement sync
 - [ ] player chat
 - [ ] player command
 - [ ] player inventory
 - [ ] player block placement
-- [ ] player block breaking
+- [X] player block breaking
 - [ ] player block interaction
 - [ ] player block animation
-- [ ] player block update
+- [~] player block update
 - [ ] normal world generation, but
-- [X] working on basic superflat world generation 
+- [X] working on basic superflat world generation
+- [ ] infinite superflat world generation
 
 please keep in mind that this status is not updated with every change. It should only be used as a rough overview (and if you're lucky and I didn't forget about it could even be correct :) )
